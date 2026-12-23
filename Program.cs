@@ -14,7 +14,7 @@ namespace TestGeminiAI
             Console.WriteLine("Ok - you are playing a text based RPG. You can navigate my using simple commands like 1, 2 etc. The choices will be precented to you. Just keep your answers simple and play within the confines of the game. Enjoy!");
 
             
-            SocketClient socketClient = new SocketClient();
+            SocketClient socketClient = new SocketClient(AgentProfile.WitchWithHandsomeHusband);
             await socketClient.StartClient("127.0.0.1", 4123);
             //await socketClient.StartClient("fireandashes.duckdns.org", 4123);
 

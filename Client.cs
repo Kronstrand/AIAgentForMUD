@@ -15,16 +15,19 @@ namespace TestGeminiAI
     public class SocketClient
     {
         private ClientWebSocket socket;
+        private readonly AgentProfile profile;
         public bool awaitingInput = false;
         public string context = "";
-        private string agentPlan = "PURPOSE: Build wealth and become financially secure.\nLEAD: Find a legitimate, practical source of income or valuable resources.\nLEAD STATUS: Open.\nNEXT STEP: Use the current situation and available actions to identify a useful opportunity.\nRECENT ATTEMPTS: None yet.\nSOCIAL: No active conversation.";
+        private string agentPlan;
         public string lastChoice = "";
         public bool error = false;
 
         public AI ai = new AI();
 
-        public SocketClient()
+        public SocketClient(AgentProfile profile)
         {
+            this.profile = profile;
+            agentPlan = $"PURPOSE: {profile.Purpose}\nLEAD: {profile.InitialLead}\nLEAD STATUS: Open.\nNEXT STEP: Use the current situation and available actions to identify a useful opportunity.\nRECENT ATTEMPTS: None yet.\nSOCIAL: No active conversation.";
             socket = new ClientWebSocket();
             
         }
@@ -207,8 +210,7 @@ namespace TestGeminiAI
                         string reflectionPrompt = context + "\n\nCURRENT PLAN:\n" + agentPlan +
                             "\n\nYou are updating your private plan as the player character. Use only established events and outcomes above. " +
                             "Keep a purpose that can span multiple scenes; do not replace it just because the room or action menu changed. " +
-                            "Your chosen long-term purpose is to build wealth and become financially secure. Keep this purpose across scenes unless it is completed, clearly blocked, overtaken by an urgent event, or the story gives strong reason to change it. " +
-                            "Prefer legitimate, sustainable ways to gain money, useful goods, or valuable opportunities. Do not assume the character wants to steal, defraud, or take reckless risks. " +
+                            $"The active agent purpose is: {profile.Purpose}. Keep this purpose across scenes unless it is completed, clearly blocked, overtaken by an urgent event, or the story gives strong reason to change it. {profile.ReflectionGuidance} " +
                             "Track: PURPOSE (the broad aim), LEAD (one specific opportunity), LEAD STATUS (Open, Completed, or Exhausted), NEXT STEP, RECENT ATTEMPTS, and SOCIAL. Keep the notes concise. " +
                             "Treat a lead as one concrete opportunity, separate from the broad purpose. Mark it Completed when it succeeds, especially when you receive the promised reward or finish the task. Mark it Exhausted when the person or place has no further useful opportunity, repeats the same response, or offers only a reward or action you already received. Do not reopen a completed or exhausted lead just because its dialogue option remains available. " +
                             "After a lead is completed or exhausted, immediately replace it with a different opportunity that advances the same purpose. If you have no known lead, step back to the broad purpose and explore a different person, place, trade, or source of work; do not keep revisiting the same NPC or repeating the same dialogue choice. Keep the broad purpose unless it is completed, clearly blocked, overtaken by an urgent event, or contradicted by evidence. " +
@@ -236,8 +238,8 @@ namespace TestGeminiAI
 
                         string send = context + "\n\nCURRENT PLAN:\n" + agentPlan +
                             "Stay in character as the named character in the story. Speak in first person, using natural, concise language that fits this grim fantasy setting. Never suggest relogging, reconnecting, restarting, or troubleshooting the app; answer as the character within the story instead. Do not mention AI, prompts, or being controlled. Reply to what the other person actually said, and do not invent personal history or knowledge. " +
-                            "Prefer an action that advances an Open lead. Never repeat a dialogue choice or request that already succeeded, such as asking the same person for a coin after receiving it. If the lead is Completed or Exhausted, choose an action that starts a different lead under the broad purpose; if none is known, explore a different person or place. Do not let a still-visible dialogue option make a finished opportunity seem new. The displayed numbers are current-turn only. " +
-                            "The game also supports an unlisted speech command: s [what to say]. Conversation takes priority over pursuing wealth while another player is actively engaging you. If SOCIAL says you owe a reply, answer their latest message directly, then ask at most one natural follow-up question when it fits. If you have just greeted someone and they have not replied yet, use one brief follow-up to invite conversation instead of immediately leaving or switching tasks. If they ask what you are doing, answer in character and mention your current activity naturally. Use the exact form s followed by a space and your message; do not put quotation marks around the spoken words because the game adds them when displaying speech. " +
+                            $"The active agent purpose is: {profile.Purpose}. {profile.ActionGuidance} Prefer an action that advances an Open lead. Never repeat a dialogue choice or request that already succeeded. If the lead is Completed or Exhausted, choose an action that starts a different lead under the broad purpose; if none is known, explore a different person or place. Do not let a still-visible dialogue option make a finished opportunity seem new. The displayed numbers are current-turn only. " +
+                            "The game also supports an unlisted speech command: s [what to say]. Conversation takes priority over pursuing your current goal while another player is actively engaging you. If SOCIAL says you owe a reply, answer their latest message directly, then ask at most one natural follow-up question when it fits. If you have just greeted someone and they have not replied yet, use one brief follow-up to invite conversation instead of immediately leaving or switching tasks. If they ask what you are doing, answer in character and mention your current activity naturally. Use the exact form s followed by a space and your message; do not put quotation marks around the spoken words because the game adds them when displaying speech. " +
                             "You can also emote with the unlisted command e [action]. Use it for a brief, visible physical reaction when that fits better than words, such as e smiles and nods to Meomi. The game adds your character's name, so write the action in third person without a subject or quotation marks. Do not invent actions that require objects or contact not established in the scene. " +
                             "Send exactly ONE input per turn: s plus one line of speech; e plus one line of emote text; one current menu number; or free text only when explicitly requested. Never append a menu number or another command after s or e; each command uses the whole turn, and another action can be chosen on the next turn. " +
                             "Do not abandon an active conversation by choosing Back or another menu action. Once the other player has not responded to your follow-up, clear the thread on the next plan update and return to your goal. Avoid repeating greetings or asking the same question twice. " +
