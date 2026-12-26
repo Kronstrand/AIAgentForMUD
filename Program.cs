@@ -1,27 +1,26 @@
-﻿using System;
-using System.Net.Http.Json;
-using System.Net.Sockets;
-using System.Text.Json;
-using Google.GenAI;
+namespace TestGeminiAI;
 
-namespace TestGeminiAI
+internal static class Program
 {
-    class Program
+    static async Task Main()
     {
+        var profile = AgentProfile.WitchWithHandsomeHusband;
+        var server = new Uri("ws://127.0.0.1:4123/ws");
+        // var server = new Uri("ws://fireandashes.duckdns.org:4123/ws");
 
-        static async Task Main(string[] args)
+        using var stop = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
+        try
         {
-            Console.WriteLine("Ok - you are playing a text based RPG. You can navigate my using simple commands like 1, 2 etc. The choices will be precented to you. Just keep your answers simple and play within the confines of the game. Enjoy!");
-
-            
-            SocketClient socketClient = new SocketClient(AgentProfile.WitchWithHandsomeHusband);
-            await socketClient.StartClient("127.0.0.1", 4123);
-            //await socketClient.StartClient("fireandashes.duckdns.org", 4123);
-
-            await socketClient.RecieveLoop();
-            
-            AI ai = new AI();
-            //Console.WriteLine(await ai.GetResponse("Lets role play DnD. We start in a brothel."));
+            using var ai = new AI();
+            using var client = new SocketClient();
+            await client.ConnectAsync(server, stop.Token);
+            await new Agent(profile, ai).RunAsync(client, stop.Token);
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        catch (System.Net.WebSockets.WebSocketException ex)
+        {
+            Console.Error.WriteLine($"Game connection closed. {ex.Message}");
         }
     }
 }
